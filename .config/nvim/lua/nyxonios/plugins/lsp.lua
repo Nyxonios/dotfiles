@@ -13,6 +13,9 @@ return {
         lsp_inlay_hints = {
           enable = false,
         },
+        -- Don't enable gopls code lens: go.nvim enables them per buffer on LspAttach and
+        -- nvim 0.12 renders them as "run test" virtual lines above test funcs.
+        lsp_codelens = false,
         -- Use native vim.lsp.config instead of deprecated lspconfig.setup
         lsp_cfg = false,
         lsp_keymaps = false,
