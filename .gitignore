@@ -42,3 +42,6 @@
 .config/pi/context-mode/
 .config/pi/agent/pi-subagents/
 .config/pi/agent/pi-web-access/
+
+# Local test binaries
+inst-test.bin
