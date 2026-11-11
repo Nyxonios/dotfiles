@@ -51,10 +51,12 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("sh -c 'tmux setenv -g HYPRLAND_INSTANCE_SIGNATURE \"$HYPRLAND_INSTANCE_SIGNATURE\"'")
 end)
 
--- Start WoW mouse-grab daemon immediately on config load 
+-- Start WoW mouse-grab daemon immediately on config load
 -- (covers both initial startup and hyprctl reloads).
 -- The script kills any old instance before launching itself.
-hl.exec_cmd("sh -c 'nohup bash /home/nyxonios/dotfiles/.config/hypr/scripts/disable-wow-mouse-grab.sh >/dev/null 2>&1 &'")
+hl.exec_cmd(
+	"sh -c 'nohup bash /home/nyxonios/dotfiles/.config/hypr/scripts/disable-wow-mouse-grab.sh >/dev/null 2>&1 &'"
+)
 
 -------------------------------
 ---- ENVIRONMENT VARIABLES ----
@@ -214,7 +216,9 @@ hl.bind("MOD3 + T", function()
 		hl.timer(function()
 			todoSpawning = false
 		end, { timeout = 1000, type = "oneshot" })
-		hl.dispatch(hl.dsp.exec_cmd("ghostty --title=" .. todoTitle .. " -e nvim -u $HOME/.config/nvim/todo.lua $HOME/todo.md"))
+		hl.dispatch(
+			hl.dsp.exec_cmd("ghostty --title=" .. todoTitle .. " -e nvim -u $HOME/.config/nvim/todo.lua $HOME/todo.md")
+		)
 	end
 	hl.dispatch(hl.dsp.workspace.toggle_special("todo"))
 end)
@@ -276,13 +280,6 @@ hl.window_rule({
 	name = "calendar-to-workspace-4",
 	match = { class = "^org\\.gnome\\.Calendar$" },
 	workspace = 4,
-})
-
-hl.window_rule({
-	name = "wow-true-fullscreen",
-	match = { title = "^World of Warcraft$" },
-	float = true,
-	fullscreen = true,
 })
 
 -- Quick-todo popup: any window titled nvim-todo always lands on the
