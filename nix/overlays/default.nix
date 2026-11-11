@@ -44,6 +44,15 @@
 
   };
 
+  # NetBird from a newer pinned nixpkgs snapshot (inputs.nixpkgs-netbird).
+  # The main nixpkgs input is pinned from 2026-09-03 and carries 0.78.1.
+  # Remove this overlay and the input once main nixpkgs ships >= 0.82
+  netbirdPackages = final: prev: {
+    netbird = (import inputs.nixpkgs-netbird {
+      inherit (prev.stdenv.hostPlatform) system;
+    }).netbird;
+  };
+
   # Stable packages from nixpkgs-stable
   stablePackages = final: prev:
     let
