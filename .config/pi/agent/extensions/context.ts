@@ -1,21 +1,27 @@
 /**
  * Context Extension
  *
- * Loads context files from ~/bin/contexts and injects them into the
- * conversation before the user's prompt.
+ * Lists and loads markdown context files from ~/contexts into the current
+ * session.
  *
  * Usage:
- *   /context                        - Interactive multi-select + prompt
- *   /context name1,name2            - Pick contexts, then type prompt
- *   /context name1,name2 <prompt>   - Inline contexts + prompt
+ *   /context                        - Pick context file(s), load them into the session
+ *   /context name1,name2            - Load named contexts into the session
+ *   /context name1,name2 <prompt>   - Send a prompt with the contexts prepended
+ *
+ * Without a prompt the contexts are inserted into the session without
+ * triggering an agent turn; the next typed prompt sees them in context.
+ *
+ * Override the context directory with PI_CONTEXTS_DIR (defaults to ~/contexts).
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { readdir, readFile } from "node:fs/promises";
 import { join, basename } from "node:path";
-import { matchesKey, Key, truncateToWidth } from "@earendil-works/pi-tui";
+import { homedir } from "node:os";
+import { matchesKey, Key, truncateToWidth, Box, Text } from "@earendil-works/pi-tui";
 
-const CONTEXTS_DIR = "/home/mseller/bin/contexts";
+const CONTEXTS_DIR = process.env.PI_CONTEXTS_DIR || join(homedir(), "contexts");
 
 async function getAvailableContexts(): Promise<string[]> {
 	try {
@@ -89,8 +95,29 @@ function parseContextsAndPrompt(
 }
 
 export default function contextExtension(pi: ExtensionAPI) {
+	// Compact rendering of loaded contexts in the transcript. Full file
+	// contents are visible when the message is expanded.
+	pi.registerMessageRenderer("context-loaded", (message, { expanded, outputPad }, theme) => {
+		const details = (message.details ?? {}) as { names?: string[]; dir?: string; body?: string };
+		const names = details.names ?? [];
+		const label = names.length === 1 ? "context" : "contexts";
+		const header =
+			`${theme.fg("accent", `▣ Loaded ${label}:`)} ` +
+			theme.fg("text", names.join(", ")) +
+			theme.fg("dim", `  (${details.dir ?? CONTEXTS_DIR})`);
+
+		let text = header;
+		if (expanded && details.body) {
+			text += "\n" + theme.fg("dim", details.body.split("\n").map((l) => `  ${l}`).join("\n"));
+		}
+
+		const box = new Box(outputPad, 1, (t) => theme.bg("customMessageBg", t));
+		box.addChild(new Text(text, 0, 0));
+		return box;
+	});
+
 	pi.registerCommand("context", {
-		description: "Load context files and send a prompt with them prepended. Usage: /context [name1,name2,...] [prompt]",
+		description: `List and load .md contexts from ${CONTEXTS_DIR} into the session. Usage: /context [name1,name2,...] [prompt]`,
 		getArgumentCompletions: async (prefix) => {
 			const available = await getAvailableContexts();
 			if (available.length === 0) return null;
@@ -107,16 +134,17 @@ export default function contextExtension(pi: ExtensionAPI) {
 				return;
 			}
 
-			let contextNames: string[];
-			let userPrompt: string;
-
-			// Parse inline args
 			const parsed = parseContextsAndPrompt(args, available);
-			contextNames = parsed.contexts;
-			userPrompt = parsed.prompt;
+			let contextNames = parsed.contexts;
+			let userPrompt = parsed.prompt;
 
 			// Interactive multi-select if no contexts specified inline
 			if (contextNames.length === 0) {
+				if (!ctx.hasUI) {
+					ctx.ui.notify(`Available contexts: ${available.join(", ")}`, "info");
+					return;
+				}
+
 				const result = await ctx.ui.custom<string[] | null>((tui, theme, _kb, done) => {
 					let index = 0;
 					const selected = new Set<string>();
@@ -226,16 +254,6 @@ export default function contextExtension(pi: ExtensionAPI) {
 				return;
 			}
 
-			// Get prompt if not inline
-			if (!userPrompt.trim()) {
-				const editorPrompt = await ctx.ui.editor(`Prompt (contexts: ${validNames.join(", ")}):`);
-				if (!editorPrompt?.trim()) {
-					ctx.ui.notify("No prompt provided.", "info");
-					return;
-				}
-				userPrompt = editorPrompt;
-			}
-
 			// Read context files
 			const parts: string[] = [];
 			for (const name of validNames) {
@@ -248,22 +266,37 @@ export default function contextExtension(pi: ExtensionAPI) {
 				return;
 			}
 
-			// Build combined message
-			const combined = [
-				"The following context files have been loaded. Please consider them when responding.",
-				"",
-				...parts,
-				"",
-				"--- User Request ---",
-				userPrompt,
-			].join("\n");
+			if (userPrompt.trim()) {
+				// Contexts + prompt combined: trigger an agent turn that sees
+				// the loaded contexts.
+				const combined = [
+					"The following context files have been loaded. Please consider them when responding.",
+					"",
+					...parts,
+					"",
+					"--- User Request ---",
+					userPrompt,
+				].join("\n");
 
-			ctx.ui.notify(`Loaded contexts: ${validNames.join(", ")}. Sending prompt...`, "info");
-			pi.sendUserMessage(combined);
-			// Defer adding to history so it goes in AFTER the "/context" command
-			// that the editor already added via the normal submit flow.
-			await new Promise((r) => setTimeout(r, 0));
-			(ctx.ui as any).addToHistory?.(combined);
+				ctx.ui.notify(`Loaded contexts: ${validNames.join(", ")}. Sending prompt...`, "info");
+				pi.sendUserMessage(combined);
+				// Defer adding to history so it goes in AFTER the "/context" command
+				// that the editor already added via the normal submit flow.
+				await new Promise((r) => setTimeout(r, 0));
+				(ctx.ui as any).addToHistory?.(combined);
+			} else {
+				// Load into the session without triggering an agent turn.
+				// The custom message participates in LLM context, so the next
+				// typed prompt sees the loaded contexts.
+				const body = parts.join("\n\n");
+				pi.sendMessage({
+					customType: "context-loaded",
+					content: `Contexts loaded via /context: ${validNames.join(", ")}\n\n${body}`,
+					display: true,
+					details: { names: validNames, dir: CONTEXTS_DIR, body },
+				});
+				ctx.ui.notify(`Loaded into session: ${validNames.join(", ")}`, "info");
+			}
 		},
 	});
 }
