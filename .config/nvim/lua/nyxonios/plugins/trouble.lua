@@ -3,7 +3,16 @@
 return {
   'folke/trouble.nvim',
   cmd = 'Trouble',
-  opts = {},
+  -- win.size: absolute columns, or a fraction <= 1 of the editor width.
+  -- Trouble's split default is a fixed 30 columns, which truncates long
+  -- Go symbol names; 50 fits method names like (*Service).finalizeMigration.
+  opts = {
+    modes = {
+      symbols = {
+        win = { size = 50 },
+      },
+    },
+  },
   keys = {
     {
       '<leader>st',
