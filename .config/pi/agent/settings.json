@@ -22,12 +22,13 @@
     "npm:pi-subagents",
     "npm:pi-mcp-extension",
     "npm:context-mode",
-    "https://github.com/cathrynlavery/diagram-design"
+    "https://github.com/cathrynlavery/diagram-design",
+    "https://github.com/BuilderIO/skills"
   ],
   "hideThinkingBlock": true,
   "tuiMode": "fullscreen",
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.46.0",
-    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.84.0"
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0"
   }
 }
