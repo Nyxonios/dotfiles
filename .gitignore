@@ -23,6 +23,7 @@
 /result
 
 .config/pi/agent/sessions/*
+.config/pi/agent/git/
 .config/pi/context-mode/
 .config/pi/agent/trust.json
 .config/pi/agent/missions/*
