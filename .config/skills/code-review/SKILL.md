@@ -84,17 +84,15 @@ If the diff exceeds ~500 changed lines, note this in the report and consider
 recommending that the change be split.
 
 Produce a **Blast Radius summary** yourself (this stays in the orchestrator,
-not delegated):
+not delegated). Render it as Markdown bullets — it gets pasted verbatim into
+the report's Blast Radius section (see Step 4), so no monospace art:
 
 ```
-BLAST RADIUS
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Touching: <subsystem list>
-Risk surfaces: <auth | payments | schema | public API | deploy | none>
-Reversible: <yes / no / unknown>
-Dependency impact: <files importing changed surfaces>
-Skipped in review: <generated / vendored / lockfiles>
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- **Touching:** <subsystem list>
+- **Risk surfaces:** <auth | payments | schema | public API | deploy | none>
+- **Reversible:** <yes / no / unknown>
+- **Dependency impact:** <files importing changed surfaces>
+- **Skipped in review:** <generated / vendored / lockfiles>
 ```
 
 > **Escape hatch**: If this is a trivial change (e.g. typo fix, one-line logging
@@ -313,84 +311,66 @@ After all reviewers return:
 
 ### Step 4: Structured Output
 
-Produce the final report in this exact format:
+Produce the final report as **normal Markdown directly in the chat reply —
+never wrapped in a code fence or block**. If any part of the report ends up
+inside a triple-backtick fence, the report is malformed. Keep the section
+order, the finding labels ([P0-1], [P1-1], [P2-1], [P3-1], [NIT-1], ...), and
+the emoji headings; every severity section must appear, printing a single
+`None.` line when empty. Structure:
 
-```
-╔══════════════════════════════════════════════════════════════════════════════╗
-║  CODE REVIEW REPORT                                                          ║
-║  <change description>                                                        ║
-╚══════════════════════════════════════════════════════════════════════════════╝
+# Code Review Report — <change description>
 
-📋 CHANGE SUMMARY
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Scope: <files touched>
-Lines: +<additions> / -<deletions>
-Depth: <quick | standard | deep>
-Focus: <general | security | performance | correctness>
+**Change Summary**
+- Scope: <files touched>
+- Lines: +<additions> / −<deletions>
+- Depth: <quick | standard | deep> · Focus: <general | security | performance | correctness>
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-🔴 P0 — BLOCKING (Must Fix Before Merge)
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 🔴 P0 — Blocking (must fix before merge)
 
-[P0-1] <title>
-  File: <path>:<line>
-  Raised in: <Pass N>
-  Problem: <one sentence>
-  Fix: <concrete change>
+**[P0-1] <title>**
+- File: `<path>:<line>`
+- Raised in: Pass <N>
+- Problem: <one sentence>
+- Fix: <concrete change>
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-🟠 P1 — HIGH (Strongly Recommended)
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 🟠 P1 — High (strongly recommended)
 
-[P1-1] <title>
-  ...
+**[P1-1] <title>** — with the same File / Raised in / Problem / Fix fields.
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-🟡 P2 — MEDIUM (Consider Addressing)
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 🟡 P2 — Medium (consider addressing)
 
-[P2-1] <title>
-  ...
+**[P2-1] <title>** — same fields.
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-🟢 P3 — LOW (Nice to Have)
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 🟢 P3 — Low (nice to have)
 
-[P3-1] <title>
-  ...
+**[P3-1] <title>** — same fields.
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-✏️  NITS (Minor, Skip if Time-Constrained)
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## ✏️ Nits (minor, skip if time-constrained)
 
-[NIT-1] <title>
-  ...
+**[NIT-1] <title>** — same fields.
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-📝 BLAST RADIUS SUMMARY
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-<blast radius output from Step 0>
+## 📝 Blast Radius Summary
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-✅ POSITIVE FEEDBACK
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Paste the Markdown bullets produced in Step 0:
+
+- **Touching:** <subsystem list>
+- **Risk surfaces:** <auth | payments | schema | public API | deploy | none>
+- **Reversible:** <yes / no / unknown>
+- **Dependency impact:** <files importing changed surfaces>
+- **Skipped in review:** <generated / vendored / lockfiles>
+
+## ✅ Positive Feedback
+
 - <specific good practice observed, linked to file:line>
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-📊 METRICS
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-P0:     <N>
-P1:     <N>
-P2:     <N>
-P3:     <N>
-Nits:   <N>
-Total:  <N>
+## 📊 Metrics
 
-Overall: <BLOCKED / APPROVE_WITH_NOTES / APPROVE>
+- P0: <N> · P1: <N> · P2: <N> · P3: <N> · Nits: <N> — Total: <N>
 
-⚠️  This is an automated review. Apply human judgment.
-    P0 findings are blockers; everything else is advisory.
-```
+**Overall: <BLOCKED | APPROVE_WITH_NOTES | APPROVE>**
+
+> ⚠️ Automated review — apply human judgment. P0 findings are blockers;
+> everything else is advisory.
 
 ## Orchestrator Prompt Template
 

@@ -260,46 +260,36 @@ report will lose the systematic multi-pass structure).
 
 ### Step 10: Present the Final Report
 
-Take the structured output from `code-review` and wrap it with GitLab-specific
-context at the top:
+Take the structured output from `code-review` and present it as **normal
+Markdown directly in the chat reply — never wrapped in a code fence or
+block**. The `code-review` report is already Markdown (see its own Step 4);
+do not re-wrap or re-box it. Prepend GitLab-specific context as Markdown,
+then insert the full report verbatim:
 
-```
-╔══════════════════════════════════════════════════════════════════════════════╗
-║  GITLAB MR REVIEW REPORT                                                     ║
-║  <MR Title> (!<MR_ID>)                                                       ║
-║  <source_branch> → <target_branch>                                           ║
-║  Author: @<author>  |  State: <state>                                        ║
-╚══════════════════════════════════════════════════════════════════════════════╝
+# GitLab MR Review Report — <MR Title> (!<MR_ID>)
 
-📋 MR CONTEXT
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Description: <brief summary>
-Commits:     <N> commits (list below)
-Files:       <N> changed (+<additions> / -<deletions>)
-Depth:       <DEPTH>
-Focus:       <FOCUS or "general">
+<source_branch> → <target_branch> · Author: @<author> · State: <state>
 
-<if draft>  ⚠️  NOTE: This MR is a draft. Some incompleteness may be intentional.
-<if merged> 📌 NOTE: This MR is already merged. Review is for learning only.
+**MR Context**
+- Description: <brief summary>
+- Commits: <N> (listed below)
+- Files: <N> changed (+<additions> / −<deletions>)
+- Depth: <DEPTH> · Focus: <FOCUS or "general">
+
+> ⚠️ <If draft> This MR is a draft — some incompleteness may be intentional.
+> 📌 <If merged> This MR is already merged; the review is for learning only.
 
 <list of commit messages>
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 <insert the full `code-review` report here>
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-📋 EXISTING REVIEW COMMENTS (if fetched)
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Unresolved: <N>
-  ├─ ...
-  └─ ...
+**Existing review comments** (if fetched)
+- Unresolved: <N>
+  - <one bullet per unresolved thread, with file anchors>
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-🔗 LINKS
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-MR URL: https://gitlab.evroc.dev/<org>/<repo>/-/merge_requests/<MR_ID>
-Diff:   https://gitlab.evroc.dev/<org>/<repo>/-/merge_requests/<MR_ID>/diffs
-```
+**Links**
+- MR: https://gitlab.evroc.dev/<org>/<repo>/-/merge_requests/<MR_ID>
+- Diff: https://gitlab.evroc.dev/<org>/<repo>/-/merge_requests/<MR_ID>/diffs
 
 ## Edge Cases
 
