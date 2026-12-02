@@ -3,11 +3,11 @@
     url = "https://github.com/earendil-works/pi/releases/download/v${version}/pi-${version}-source.tar.gz";
     sha256 = srcHash;
   }
-, version ? "1.5.0"
-, srcHash ? "sha256-V3rOZipGYybRpLQfgTV5rrWVdnnnlsV3uuZYIPrqXZo="
+, version ? "1.7.0"
+, srcHash ? "sha256-5WOsgXFERBcgqRhzRRJgUJ/qIXabVw1aFV9x80eYJn8="
 , npmDepsHash ? {
     aarch64-darwin = pkgs.lib.fakeSha256; # build once on darwin and replace with real hash
-    x86_64-linux = "sha256-sBFSNiepxFIex++8vEu1J9914kC34UgjZgSgoyTZ204="; # build once on linux and replace with real hash
+    x86_64-linux = "sha256-NUcyPonIFiuolzRVbYBFUg6O94ag4kkOYb+UL5FeLPs="; # build once on linux and replace with real hash
   }.${pkgs.stdenv.hostPlatform.system} or (throw "pi-coding-agent: no npmDepsHash known for ${pkgs.stdenv.hostPlatform.system}; build once with pkgs.lib.fakeSha256 and add it here")
 }:
 
@@ -54,10 +54,10 @@ pkgs.stdenvNoCC.mkDerivation {
   src = piSrc;
 
   patches = [
-    ./0001-chat-viewport-responsive-layout.patch
     ./0002-retry-parse-rate-limit-headers.patch
     ./0003-ai-retry-parse-rate-limit-headers.patch
     ./0004-symlink-extension-package-root.patch
+    ./0005-mermaid-render-at-output-box-width.patch
   ];
 
   nativeBuildInputs = [ pkgs.makeWrapper pkgs.nodejs ];
@@ -100,6 +100,14 @@ pkgs.stdenvNoCC.mkDerivation {
     # ../../packages/<name>, so we also copy the packages directory.
     cp -r ${piWithDeps}/node_modules $out/lib/node_modules/@earendil-works/pi-coding-agent/
     cp -r packages $out/lib/node_modules/@earendil-works/pi-coding-agent/
+
+    # npm install symlinks every workspace (e.g. apps/p2) into node_modules,
+    # but only packages/ is installed here. Prune symlinks that no longer
+    # resolve so the output passes the noBrokenSymlinks check. The copied
+    # deps tree is read-only (it is a copy of a store path), so make it
+    # writable before writing in it.
+    chmod -R +w "$out/lib/node_modules/@earendil-works/pi-coding-agent/node_modules"
+    find -L "$out/lib" -type l -delete
 
     mkdir -p $out/bin
     makeWrapper ${pkgs.nodejs}/bin/node $out/bin/pi \
