@@ -6,6 +6,7 @@
 {
   imports = [
     ./nix-gc.nix
+    ./wt-dedup.nix
   ];
 
   # Add user systemd services, timers, and background processes here

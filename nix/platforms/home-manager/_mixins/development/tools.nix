@@ -20,6 +20,7 @@
       pkgs.ripgrep
       pkgs.jq
       pkgs.yq-go
+      pkgs.fclones
 
       # System monitoring
       pkgs.btop
