@@ -19,6 +19,9 @@
 # Jujutsu (jj) version control metadata
 .jj/
 
+# Nix build results
+/result
+
 .config/pi/agent/sessions/*
 .config/pi/context-mode/
 .config/pi/agent/trust.json
