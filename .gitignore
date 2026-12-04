@@ -30,6 +30,7 @@
 .config/pi/agent/run-history.jsonl
 .config/pi/agent/models-store.json
 .config/pi/agent/skills/source-layout/
+.config/skills/source-layout/
 .config/pi/agent/extensions/herdr-agent-state.ts
 .config/pi/context-mode/
 .config/pi/web-search-cache/
