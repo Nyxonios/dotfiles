@@ -10,5 +10,8 @@ log_warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
 log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 
 check_not_root() {
-    [[ $EUID -eq 0 ]] && { log_error "Do not run as root"; exit 1; }
+    if [[ $EUID -eq 0 ]]; then
+        log_error "Do not run as root"
+        exit 1
+    fi
 }

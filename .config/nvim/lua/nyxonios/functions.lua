@@ -1,5 +1,85 @@
 local M = {}
 
+--- Swap the current pane with the closest pane to the left or right.
+---
+--- The buffer, cursor/view and focus move with the pane, so it visually
+--- changes place with its neighbour, while the split geometry is kept
+--- exactly as it was (works with any layout, including grids and more
+--- than two panes). Floating and preview windows are ignored.
+---
+---@param dir 'left'|'right' Direction to swap the current pane in
+function M.swap_pane(dir)
+  local api = vim.api
+  local cur = api.nvim_get_current_win()
+
+  -- Collect the regular (non-floating, non-preview) windows of this tabpage.
+  local wins = {}
+  for _, w in ipairs(api.nvim_tabpage_list_wins(0)) do
+    if api.nvim_win_get_config(w).relative == '' and not vim.wo[w].previewwindow then
+      wins[#wins + 1] = w
+    end
+  end
+  if #wins < 2 then
+    return
+  end
+
+  -- Screen-space bounds of a window; used to find the visually adjacent pane.
+  local span = function(w)
+    local pos = vim.fn.win_screenpos(w)
+    return {
+      left = pos[2],
+      right = pos[2] + api.nvim_win_get_width(w) - 1,
+      top = pos[1],
+      bottom = pos[1] + api.nvim_win_get_height(w) - 1,
+    }
+  end
+
+  -- Find the nearest pane in `dir` that shares at least one screen row with
+  -- the current pane (the pane immediately to the left/right of it).
+  local s = span(cur)
+  local target
+  for _, w in ipairs(wins) do
+    if w ~= cur then
+      local o = span(w)
+      local overlap = math.min(s.bottom, o.bottom) - math.max(s.top, o.top) + 1
+      if overlap > 0 then
+        local gap = dir == 'left' and (s.left - o.right) or (o.left - s.right)
+        if gap >= 0
+            and (not target or gap < target.gap or (gap == target.gap and overlap > target.overlap))
+        then
+          target = { win = w, gap = gap, overlap = overlap }
+        end
+      end
+    end
+  end
+
+  if not target then
+    vim.notify('No pane to the ' .. dir, vim.log.levels.INFO)
+    return
+  end
+  local tw = target.win
+
+  -- Exchange the two panes' content, carrying buffer + view along.
+  local cbuf, tbuf = api.nvim_win_get_buf(cur), api.nvim_win_get_buf(tw)
+  local cview = api.nvim_win_call(cur, function()
+    return vim.fn.winsaveview()
+  end)
+  local tview = api.nvim_win_call(tw, function()
+    return vim.fn.winsaveview()
+  end)
+  api.nvim_win_set_buf(cur, tbuf)
+  api.nvim_win_call(cur, function()
+    vim.fn.winrestview(tview)
+  end)
+  api.nvim_win_set_buf(tw, cbuf)
+  api.nvim_win_call(tw, function()
+    vim.fn.winrestview(cview)
+  end)
+
+  -- The pane moved; keep focus on it.
+  api.nvim_set_current_win(tw)
+end
+
 function M.run_build_script()
   -- Get the current working directory as the starting point (workspace folder)
   local start_dir = vim.fn.getcwd()

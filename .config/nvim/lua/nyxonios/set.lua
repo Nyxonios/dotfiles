@@ -36,4 +36,6 @@ vim.opt.scrolloff = 30
 vim.filetype.add { extension = { templ = 'templ' } }
 vim.filetype.add { extension = { hlsl = 'hlsl' } }
 vim.filetype.add { extension = { gltf = 'json' } }
+-- cue.mod is a module root marker like go.mod; without this nvim detects *.mod as modsim3
+vim.filetype.add { filename = { ['cue.mod'] = 'cue' } }
 vim.g.vim_markdown_frontmatter = 1

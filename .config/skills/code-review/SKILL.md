@@ -4,8 +4,10 @@ description: >
   Platform-agnostic thorough multi-pass code review of diffs, commit ranges, or
   file sets. Delegates each review pass to parallel fresh-context sub-agents,
   verifies every finding through a second-pass gate that drops false positives,
-  synthesises findings into a structured severity-ranked report, provides
-  file:line evidence, and concrete fixes. Read-only — never modifies code.
+  synthesises findings into a structured severity-ranked report with
+  self-contained findings — each finding explains what the changed code does,
+  quotes a verbatim evidence snippet, states the concrete impact, and gives a
+  file:line-anchored fix. Read-only — never modifies code.
 license: MIT
 compatibility: opencode
 metadata:
@@ -37,6 +39,16 @@ workers).
 
 **Key principle**: Read-only. This skill never edits files, posts comments, or
 modifies any state.
+
+**Report style — self-contained findings** (MANDATORY): the final report must
+be understandable by a reader who never opens the changed files. Every
+P0–P2 finding explains what the changed code does (the mechanism), states the
+problem in terms of that mechanism, shows a short verbatim snippet of the
+decisive code, names the concrete consequence (user/ops/security/performance/
+rollout impact), and gives the specific fix. A bare "X is wrong at file:line"
+with no explanation is a malformed finding, not a concise one. Domain terms
+the change introduces are defined once in a report-level glossary instead of
+being re-explained in every finding.
 
 ## Input Specification
 
@@ -121,6 +133,17 @@ Each reviewer receives:
 - Use full files for context only — do not critique unchanged code unless it
   directly explains a bug in the diff.
 - Demand `file:line` evidence for every finding. No evidence = discard.
+- Explain before you critique: open every finding with `Understanding:` —
+  what the changed code does and why, in 1–4 sentences a reader who has
+  never opened the file can follow. A finding without it is malformed, not
+  concise.
+- Quote the decisive evidence verbatim in `Evidence:` — a short fenced
+  snippet (≤ 10 lines, `...` for elisions) copied exactly from the current
+  file, with `file:line` refs. Never paraphrase code. For duplicated-code
+  findings show the near-identical copies side by side; for missing-test
+  findings show the untested code path. No snippet = discard.
+- State the concrete consequence in `Impact:` — what goes wrong for users,
+  ops, security, performance, or rollout — not just "this is suboptimal".
 - Provide a concrete fix or next step, not vague advice.
 - If there are no substantive findings, respond with exactly:
   `No issues found in this pass.` — then still close with your
@@ -133,6 +156,10 @@ Each reviewer receives:
   (`<observation> — <reason>`). It is a coverage record, not a findings
   list — never smuggle a finding into it. If nothing was set aside, respond
   with exactly: `Declined: none.`
+- After the Declined-to-judge list, optionally close with **Glossary
+  suggestions**: domain terms this change relies on that a reader outside
+  the subsystem would not know, one line each, max ~8 — the orchestrator
+  deduplicates them into the report's glossary. Omit if none.
 
 **Launch all reviewers in parallel as async subagents.** Use `async: true`.
 
@@ -165,7 +192,11 @@ Output format per finding:
 ```
 [PASS-1] <Severity> — <one-line title>
   File: <path>:<line>
-  Problem: <one sentence>
+  Understanding: <1–4 sentences: what the changed code does and why>
+  Problem: <one sentence, in terms of the mechanism above>
+  Evidence:
+    <verbatim snippet of the decisive lines, ≤ 10 lines, elide with ...>
+  Impact: <who/what is hurt and how, concretely>
   Fix: <concrete change, <= 30 words>
 ```
 
@@ -189,8 +220,12 @@ Output format per finding:
 ```
 [PASS-2] <Severity> — <one-line title>
   File: <path>:<line>
+  Understanding: <1–4 sentences: what the changed code does and why>
+  Problem: <one sentence>
+  Evidence:
+    <verbatim snippet of the decisive lines, ≤ 10 lines, elide with ...>
   Category: <OWASP category or risk type>
-  Exploit scenario: <one sentence>
+  Exploit scenario: <one sentence — doubles as Impact>
   Fix: <concrete mitigation, <= 30 words>
 ```
 
@@ -214,7 +249,12 @@ Output format per finding:
 ```
 [PASS-3] <Severity> — <one-line title>
   File: <path>:<line>
-  Impact: <throughput / latency / memory / startup>
+  Understanding: <1–4 sentences: what the changed code does and why>
+  Problem: <one sentence>
+  Evidence:
+    <verbatim snippet of the decisive lines, ≤ 10 lines, elide with ...>
+  Impact: <dimension + the concrete trigger: per-request, fleet-wide,
+    worst-case, ...>
   Fix: <concrete optimisation, <= 30 words>
 ```
 
@@ -237,7 +277,11 @@ Output format per finding:
 ```
 [PASS-4] <Severity> — <one-line title>
   File: <path>:<line>
+  Understanding: <what the code path under test does>
   Gap: <what is missing or wrong>
+  Evidence:
+    <the untested code path verbatim; plus the closest existing test's
+    actual assertions when that clarifies the gap>
   Suggested test: <what should be asserted, <= 30 words>
 ```
 
@@ -262,7 +306,10 @@ Output format per finding:
 ```
 [PASS-5] <Severity> — <one-line title>
   File: <path>:<line>
+  Understanding: <1–4 sentences: what the changed code does and why>
   Problem: <why this hurts maintainability>
+  Evidence:
+    <verbatim snippet of the decisive lines, ≤ 10 lines, elide with ...>
   Fix: <concrete refactor, <= 30 words>
 ```
 
@@ -313,7 +360,10 @@ Output format per finding:
 ```
 [PASS-6] <Severity> — <one-line title>
   File: <path>:<line>
+  Understanding: <1–4 sentences: what the changed code does and why>
   Simplification: <what is duplicated or more complex than needed>
+  Evidence:
+    <the near-identical blocks side by side, elide with ...>
   Reuse target: <path>:<line of existing helper to call, or "none">
   Fix: <concrete refactor, <= 30 words>
 ```
@@ -349,8 +399,10 @@ Output format per finding:
 | `deep` | 1, 2, 3, 4, 5, 6, 7 (all) |
 ### Step 2: Await Sub-Agent Results
 
-Wait for all async reviewer sub-agents to complete. Collect their outputs:
-findings and each reviewer's `Declined to judge` list.
+Wait for all async reviewer sub-agents to complete. Collect from each: their
+findings — including every finding's Understanding / Evidence / Impact
+fields — plus their `Declined to judge` list and their glossary suggestions
+(merged and deduplicated at synthesis, see Step 4).
 
 Use `bg_wait` with `all: true` if running in a context where blocking is
 appropriate, or simply handle incoming completion events as they arrive.
@@ -366,7 +418,9 @@ cost — reduce depth instead if economy is needed.
 
 1. **Pre-merge candidates**: Merge identical candidates from different
    passes (same `file:line`, same claim) into one entry tagged with every
-   pass that raised it, so the verifier judges it once. Set the
+   pass that raised it, so the verifier judges it once. Keep the candidate's
+   `Understanding` and `Evidence` snippet attached — the verifier re-checks
+   the snippet against the code alongside the claim. Set the
    `Declined to judge` lists aside — they are coverage records, not
    candidates.
 2. **Launch a verifier sub-agent** (fresh context, `async: true`, `:high`
@@ -390,7 +444,8 @@ Working from the VERIFIED findings and the declined lists:
 
 1. **Merge duplicates**: The same bug may surface in Pass 1 and Pass 2
    (identical candidates were pre-merged at the gate). Keep it once with the
-   highest severity.
+   highest severity, the clearest `Understanding`, and the strongest
+   `Evidence` across the pre-merged copies.
 2. **Reclassify severity**: If a correctness finding (Pass 1) is also an
    injection vector (Pass 2), promote to the higher severity level.
 3. **Filter existing comments**: If an existing comment already covers the same
@@ -402,17 +457,32 @@ Working from the VERIFIED findings and the declined lists:
    reviewer declined a test-gap observation during `quick`), surface it in
    the verification ledger so the human sees it was noticed and consciously
    set aside.
-5. **Count**: Tally by severity. Also record candidate, verified, and
+5. **Build the glossary & group themes**: Define once, in the report's
+   Glossary section, every domain term the changed code relies on that a
+   reader outside the subsystem would not know (deduplicate the reviewers'
+   glossary suggestions; omit the section when there is nothing to define).
+   P2/P3 sections may be grouped under short thematic sub-headers (e.g.
+   "Testing gaps", "Simplification & reuse").
+6. **Never de-expand**: Synthesis must not shrink verified findings back
+   into one-liners. The Understanding / Evidence / Impact fields pass
+   through into the report (lightly edited for prose only).
+7. **Count**: Tally by severity. Also record candidate, verified, and
    dropped counts for the verification ledger.
 
 ### Step 5: Structured Output
 
 Produce the final report as **normal Markdown directly in the chat reply —
 never wrapped in a code fence or block**. If any part of the report ends up
-inside a triple-backtick fence, the report is malformed. Keep the section
-order, the finding labels ([P0-1], [P1-1], [P2-1], [P3-1], [NIT-1], ...), and
-the emoji headings; every severity section must appear, printing a single
-`None.` line when empty. Structure:
+inside a triple-backtick fence, the report is malformed (per-finding fenced
+code snippets are content INSIDE the report, and are expected). Keep the
+section order, the finding labels ([P0-1], [P1-1], [P2-1], [P3-1], [NIT-1],
+...), and the emoji headings; every severity section must appear, printing a
+single `None.` line when empty. The report must be **self-contained**: a
+reader who never opens the changed files understands every finding. A long
+report is correct; compressing findings back into "Problem: <sentence>"
+one-liners is wrong — tighten the prose, never strip Understanding / Evidence
+/ Impact. All snippets are carried verbatim from gate-verified findings;
+never invent code at synthesis time. Structure:
 
 # Code Review Report — <change description>
 
@@ -421,29 +491,51 @@ the emoji headings; every severity section must appear, printing a single
 - Lines: +<additions> / −<deletions>
 - Depth: <quick | standard | deep> · Focus: <general | security | performance | correctness>
 
+## Glossary  ← omit the entire section if nothing needs defining
+
+- **<term>** — <plain-language definition, incl. where the concept lives in
+  the code>
+
 ## 🔴 P0 — Blocking (must fix before merge)
+
+Every P0/P1/P2 finding is fully expanded — the reader must not need the
+repository open:
 
 **[P0-1] <title>**
 - File: `<path>:<line>`
 - Raised in: Pass <N>
-- Problem: <one sentence>
+- Understanding: <what the changed code does and why, 1–4 sentences>
+- Problem: <what is wrong, expressed through the mechanism above>
+- Evidence (verbatim, fenced, with file:line refs):
+
+  ```
+  <decisive code, ≤ 10 lines, elide with ...>
+  ```
+
+- Impact: <the concrete consequence chain — from mechanism to who/what is
+  hurt and when>
 - Fix: <concrete change>
 
 ## 🟠 P1 — High (strongly recommended)
 
-**[P1-1] <title>** — with the same File / Raised in / Problem / Fix fields.
+**[P1-1] <title>** — same expanded fields as P0.
 
 ## 🟡 P2 — Medium (consider addressing)
 
-**[P2-1] <title>** — same fields.
+**[P2-1] <title>** — same expanded fields, optionally grouped under short
+thematic sub-headers (e.g. "Testing gaps"). The Evidence snippet may be
+omitted ONLY when no code is needed to understand the finding (e.g. a
+misleading test name). Several findings of the same shape may share one
+intro paragraph and side-by-side snippets.
 
 ## 🟢 P3 — Low (nice to have)
 
-**[P3-1] <title>** — same fields.
+**[P3-1] <title>** — compressed form (File / Raised in / Problem / Fix) is
+acceptable at P3.
 
 ## ✏️ Nits (minor, skip if time-constrained)
 
-**[NIT-1] <title>** — same fields.
+**[NIT-1] <title>** — one-liners.
 
 ## 📝 Blast Radius Summary
 
@@ -515,6 +607,13 @@ RULES:
 - Focus ONLY on changed lines and their immediate context.
 - Use full files for context only; do not critique unchanged code.
 - Every finding MUST cite file:line evidence. No evidence = discard.
+- Explain before you critique: open each finding with Understanding: — what
+  the changed code does and why, 1–4 sentences, readable without the file
+  open.
+- Evidence: quote the decisive code verbatim as a fenced snippet (≤ 10
+  lines, elide with ...), with file:line refs. Never paraphrase code. No
+  snippet = discard.
+- State the concrete consequence (Impact:) in the terms of your pass.
 - Provide a concrete fix or next step, not vague advice.
 - If no substantive findings, respond with exactly: "No issues found in this pass." — then still close with your Declined to judge list.
 - Skip cosmetics (whitespace, import order, formatting).
@@ -524,7 +623,8 @@ RULES:
   respond with exactly: "Declined: none."
 
 Output all findings in the format specified for your pass, then your
-Declined to judge list.
+Declined to judge list, then optional Glossary suggestions (one line per
+domain term a reader outside the subsystem may not know; omit if none).
 ```
 
 ### Verifier launch (Step 3)
@@ -551,8 +651,9 @@ the change — the reviewers already did. Your only job is to decide, for each
 candidate, whether it is TRUE of this code.
 
 For each candidate:
-1. Open the cited file:line in the full files. Confirm the cited code exists
-   and matches the claim made about it.
+1. Open the cited file:line in the full files. Confirm the cited code exists,
+   that the candidate's quoted Evidence snippet matches the file (allowing
+   for "..." elisions), and that both match the claim made about it.
 2. Confirm the described problem is genuinely present in the code as
    written — not already handled elsewhere in the same change, file, or an
    imported helper.
@@ -560,8 +661,8 @@ For each candidate:
 
 Verdicts (exactly one per candidate):
 - VERIFIED — the claim holds as stated.
-- VERIFIED-RELOCATED — the issue is real but the citation was off; supply
-  the corrected file:line.
+- VERIFIED-RELOCATED — the issue is real but the citation and/or quoted
+  snippet was off; supply the corrected file:line (and snippet).
 - DROPPED — the claim does not hold in this code; one-line reason required.
 
 Rules:
@@ -575,7 +676,8 @@ Rules:
 
 INPUT:
 --- Candidates ---
-<numbered list: [C1] pass origin, severity, file:line, claim, proposed fix>
+<numbered list: [C1] pass origin, severity, file:line, claim (with
+Understanding), quoted Evidence snippet, proposed fix>
 
 --- Context ---
 <change context>
@@ -701,6 +803,13 @@ When using this skill directly without an orchestrator:
   passes not launched at the current depth.
 - **Concrete fixes**: Vague advice like "consider refactoring" is noise. Every
   P0–P2 must have a specific fix.
+- **Self-contained findings**: the report's consumer should not need the
+  repository open. Reviewers capture Understanding, a verbatim Evidence
+  snippet, and the concrete Impact while they still have the files in
+  context; the orchestrator carries those fields through the gate and into
+  the report and must never compress them back into one-liners. Shared
+  domain vocabulary is defined once in the report's Glossary instead of
+  being re-explained per finding.
 - **Context over raw diff**: The diff shows what changed; full files show why it
   matters. Use both.
 - **Human is the final gate**: Automated review augments, never replaces,

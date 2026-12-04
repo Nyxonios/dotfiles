@@ -1,10 +1,21 @@
 vim.g.mapleader = ' '
 vim.g.localleader = ' '
 
+local funcs = require 'nyxonios.functions'
+
 vim.keymap.set('n', '<left>', '<cmd>echo "Use h to move!!"<CR>')
 vim.keymap.set('n', '<right>', '<cmd>echo "Use l to move!!"<CR>')
 vim.keymap.set('n', '<up>', '<cmd>echo "Use k to move!!"<CR>')
 vim.keymap.set('n', '<down>', '<cmd>echo "Use j to move!!"<CR>')
+
+-- Panes: move (swap places with) the current pane left/right. Overrides the
+-- built-in <C-w>} (preview window jump), which is rarely used.
+vim.keymap.set('n', '<C-w>{', function()
+  funcs.swap_pane 'left'
+end, { silent = true, desc = 'Move pane left (swap with pane on the left)' })
+vim.keymap.set('n', '<C-w>}', function()
+  funcs.swap_pane 'right'
+end, { silent = true, desc = 'Move pane right (swap with pane on the right)' })
 
 -- File explorer
 vim.keymap.set('n', '<leader>fe', '<cmd>Neotree position=left toggle<cr>')

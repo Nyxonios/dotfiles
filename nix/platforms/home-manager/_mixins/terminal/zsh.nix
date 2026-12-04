@@ -52,12 +52,40 @@ in
       export EDITOR=nvim
       export OPENCODE_CONFIG_DIR=~/.config/opencode
 
-      # Keep SSH_AUTH_SOCK in sync with the symlink maintained by ~/.ssh/rc
-      # This fixes stale agent sockets when reconnecting to tmux/screen sessions
+      # Pin SSH_AUTH_SOCK to the fixed path ~/.ssh/ssh_auth_sock so long-lived
+      # tmux/screen shells never hold a stale agent socket:
+      #   * ~/.ssh/rc (run by sshd on every login) keeps the symlink aimed at
+      #     the newest forwarded agent
+      #   * a live agent handed to this shell (fresh forwarded socket) wins,
+      #     and the symlink is re-aimed at it
+      #   * if nothing is alive (reboot, no forwarding), start a persistent
+      #     agent bound directly to ~/.ssh/agent.sock and fall back to it
+      __ssh_sock_reachable() {
+        [[ -n "''${1:-}" ]] || return 2
+        SSH_AUTH_SOCK="$1" ssh-add -l >/dev/null 2>&1
+        local __probe=$?
+        [[ $__probe -eq 0 || $__probe -eq 1 ]]   # 0 = keys, 1 = no keys, 2 = dead
+      }
       __refresh_ssh_agent() {
-        if [[ -S ~/.ssh/ssh_auth_sock ]]; then
-          export SSH_AUTH_SOCK=~/.ssh/ssh_auth_sock
+        local fixed_sock="$HOME/.ssh/ssh_auth_sock" local_sock="$HOME/.ssh/agent.sock"
+        if [[ -n "''${SSH_AUTH_SOCK:-}" && -S "''${SSH_AUTH_SOCK}" && "''${SSH_AUTH_SOCK}" != "$fixed_sock" ]] \
+          && __ssh_sock_reachable "''${SSH_AUTH_SOCK}"; then
+          ln -sf "''${SSH_AUTH_SOCK}" "$fixed_sock"
         fi
+        if ! __ssh_sock_reachable "$fixed_sock"; then
+          if __ssh_sock_reachable "$local_sock"; then
+            ln -sf "$local_sock" "$fixed_sock"
+          else
+            # Nothing is alive: start a persistent agent directly on a fixed
+            # path. Remove the stale socket first - ssh-agent cannot bind over
+            # an existing socket.
+            mkdir -p "$HOME/.ssh"
+            rm -f "$local_sock"
+            ssh-agent -a "$local_sock" >/dev/null 2>&1
+            ln -sf "$local_sock" "$fixed_sock"
+          fi
+        fi
+        [[ -S "$fixed_sock" ]] && export SSH_AUTH_SOCK="$fixed_sock"
       }
       __refresh_ssh_agent
       typeset -ag precmd_functions

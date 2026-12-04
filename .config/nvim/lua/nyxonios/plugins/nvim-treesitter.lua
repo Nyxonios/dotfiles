@@ -18,6 +18,7 @@ return {
       'hlsl',
       'slang',
       'nix',
+      'cue',
       'json',
       'javascript',
     }

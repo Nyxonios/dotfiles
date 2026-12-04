@@ -164,6 +164,7 @@ return {
 
       -- clangd, rust_analyzer, bashls, and glsl_analyzer don't need explicit config
       -- They will be automatically started by nvim-lspconfig when files are opened
+      -- (same for `cue`, which runs `cue lsp` from the CUE CLI)
 
       -- TODO(mseller): I have no idea why I need to specify the config _and_ enable the lsp.
       -- Check if one can just enable it.
@@ -197,6 +198,7 @@ return {
       vim.lsp.enable 'rust_analyzer'
       vim.lsp.enable 'bashls'
       vim.lsp.enable 'glsl_analyzer'
+      vim.lsp.enable 'cue'
 
       -- glsl_analyzer is already configured above
 

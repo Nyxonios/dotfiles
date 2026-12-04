@@ -51,6 +51,9 @@
       pkgs.pkl
       pkgs.pkl-lsp
 
+      # CUE (the CLI bundles `cue lsp`, `cue fmt` and `cue vet`)
+      pkgs.cue
+
       # JavaScript/TypeScript (Node already in host config for work)
       pkgs.nodejs_26
       # pkgs.pnpm_10
