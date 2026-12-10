@@ -13,6 +13,9 @@ in
     # Install Firefox on NixOS and Darwin
     home.packages = [
       pkgs.firefox
+      # SerenityOS/LibWeb-based browser, pre-alpha (version tracks upstream master)
+      # Set as the DEFAULT web browser on odin via mime-apps.nix
+      pkgs.ladybird
     ];
   };
 }

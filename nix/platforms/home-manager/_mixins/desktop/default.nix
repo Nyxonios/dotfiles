@@ -7,6 +7,7 @@
   imports = [
     ./vscode.nix
     ./browsers.nix
+    ./mime-apps.nix
     ./waybar.nix
     ./mako.nix
     ./applications.nix
