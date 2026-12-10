@@ -3,11 +3,11 @@
     url = "https://github.com/earendil-works/pi/releases/download/v${version}/pi-${version}-source.tar.gz";
     sha256 = srcHash;
   }
-, version ? "1.7.0"
-, srcHash ? "sha256-5WOsgXFERBcgqRhzRRJgUJ/qIXabVw1aFV9x80eYJn8="
+, version ? "1.9.0"
+, srcHash ? "sha256-v43tpdPFz1Ekb4YxkNzF6TTbqjQq3Fe6ZH3O866y2CE="
 , npmDepsHash ? {
     aarch64-darwin = pkgs.lib.fakeSha256; # build once on darwin and replace with real hash
-    x86_64-linux = "sha256-NUcyPonIFiuolzRVbYBFUg6O94ag4kkOYb+UL5FeLPs="; # build once on linux and replace with real hash
+    x86_64-linux = "sha256-x3Ljs7MeF2cLsQxe7qmZbfMPqfA5G6WGRA4698Urf0I="; # build once on linux and replace with real hash
   }.${pkgs.stdenv.hostPlatform.system} or (throw "pi-coding-agent: no npmDepsHash known for ${pkgs.stdenv.hostPlatform.system}; build once with pkgs.lib.fakeSha256 and add it here")
 }:
 
