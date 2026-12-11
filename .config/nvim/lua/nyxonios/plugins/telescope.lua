@@ -243,6 +243,72 @@ local function live_grep_git_root()
   end
 end
 
+-- find_files over the files git currently sees as changed: everything
+-- `git status` reports (staged, unstaged and untracked), minus deletions,
+-- with renames surfaced under their new name.
+local function changed_files(opts)
+  opts = opts or {}
+  opts.cwd = opts.cwd or find_git_root()
+
+  -- `-z` yields NUL-separated records with raw, repo-root-relative paths
+  -- (never quoted or escaped, whatever the filename contains), so
+  -- vim.system is used instead of systemlist() — that would strip the NULs
+  -- that make the format unambiguous. Rename records repeat as
+  -- `XY <new>\0<orig>`: the trailing orig field is consumed and skipped.
+  local result = vim
+    .system({ 'git', '-C', opts.cwd, 'status', '--porcelain=v1', '-z', '--untracked-files=all' })
+    :wait()
+  if result.code ~= 0 or not result.stdout then
+    vim.notify(
+      'changed_files: git status failed: ' .. (result.stderr ~= '' and vim.trim(result.stderr) or 'not a git repository'),
+      vim.log.levels.WARN
+    )
+    return
+  end
+
+  local paths = {}
+  local skip_origin = false
+  for record in (result.stdout .. '\0'):gmatch('(.-)%z') do
+    if skip_origin then
+      skip_origin = false -- origin path of a rename, already represented
+    elseif #record >= 4 then
+      -- `XY <path>`: two status columns, a space, then the path. A `D` flag
+      -- means the file no longer exists to be opened, so it is skipped.
+      local xy, path = record:sub(1, 2), record:sub(4)
+      local rename = xy:find('[RC]', 1) ~= nil
+      if rename then
+        skip_origin = true
+      end
+      if rename or not xy:find('D', 1, true) then
+        paths[#paths + 1] = path
+      end
+    end
+  end
+
+  if #paths == 0 then
+    vim.notify('changed_files: working tree is clean', vim.log.levels.INFO)
+    return
+  end
+
+  local conf = require('telescope.config').values
+  local finders = require 'telescope.finders'
+  local make_entry = require 'telescope.make_entry'
+  local pickers = require 'telescope.pickers'
+
+  opts.sorter = opts.sorter or smart_file_sorter(opts)
+
+  pickers
+    .new(opts, {
+      prompt_title = 'Changed Files (git status)',
+      finder = finders.new_table {
+        results = paths,
+        entry_maker = make_entry.gen_from_file(opts),
+      },
+      previewer = conf.file_previewer(opts),
+    })
+    :find()
+end
+
 vim.api.nvim_create_user_command('LiveGrepGitRoot', live_grep_git_root, {})
 
 return {
@@ -318,6 +384,14 @@ return {
     vim.keymap.set('n', '<leader>fG', ':LiveGrepGitRoot<cr>', { desc = '[F]ind by [G]rep in Git Root' })
     vim.keymap.set('n', '<leader>fb', builtin.buffers, { desc = '[F]ind in [B]uffers' })
     vim.keymap.set('n', '<leader>fd', builtin.diagnostics, { desc = '[F]ind [D]iagnostics' })
+
+    -- Changed files as git sees them (staged, unstaged, untracked).
+    -- `<super>fc` is spelled `<D-f>c` in mappings; tmux cannot forward the
+    -- super modifier to the TUI (no kitty keyboard protocol support yet),
+    -- so that chord only fires in GUIs — `<leader>fc` is the terminal-usable
+    -- twin of the same picker.
+    vim.keymap.set('n', '<D-f>c', changed_files, { desc = '[F]ind [C]hanged files (<super>fc)' })
+    vim.keymap.set('n', '<leader>fc', changed_files, { desc = '[F]ind [C]hanged files (git status)' })
 
     vim.keymap.set('n', '<leader>/', function()
       -- You can pass additional configuration to telescope to change theme, layout, etc.
