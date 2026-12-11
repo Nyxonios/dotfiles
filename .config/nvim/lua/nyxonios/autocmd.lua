@@ -69,3 +69,20 @@ vim.api.nvim_create_autocmd('FileType', {
     vim.keymap.set('v', 'd', del_qf_range, { silent = true, buffer = true, desc = 'Remove selected entries from QF' })
   end,
 })
+
+-- :Preview leaves a terminal running `leaf --watch`; when leaf exits (most
+-- often by pressing q inside it) wipe the dead terminal buffer and close its
+-- window so no unresponsive split remains.
+vim.api.nvim_create_autocmd('TermClose', {
+  desc = 'Clean up :Preview leaf splits once leaf exits',
+  pattern = 'leaf-preview://*',
+  group = vim.api.nvim_create_augroup('leaf-preview-cleanup', { clear = true }),
+  callback = function(args)
+    for _, win in ipairs(vim.fn.win_findbuf(args.buf)) do
+      pcall(vim.api.nvim_win_close, win, true)
+    end
+    if vim.api.nvim_buf_is_valid(args.buf) then
+      pcall(vim.api.nvim_buf_delete, args.buf, { force = true })
+    end
+  end,
+})

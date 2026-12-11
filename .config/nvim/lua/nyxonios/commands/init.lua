@@ -133,6 +133,79 @@ end, {
   range = true,
 })
 
+-- :Preview — live markdown preview via the `leaf` terminal renderer.
+-- Opens `leaf --watch FILE` in a split to the right of the markdown buffer;
+-- leaf reloads on its own when the file is saved, so no refresh autocmd is
+-- needed. The live preview is tracked purely by its terminal buffer name
+-- (`leaf-preview://<abs path>`), which makes the toggle stateless: running
+-- :Preview again just closes that buffer's windows (bufhidden=wipe kills
+-- the leaf job).
+local function is_markdown_buffer()
+  local filename = vim.fn.expand '%:t'
+  return vim.bo.filetype == 'markdown' or filename:match '%.md$' ~= nil or filename:match '%.markdown$' ~= nil or filename:match '%.mdx$' ~= nil
+end
+
+local function find_leaf_preview(path)
+  local preview_name = 'leaf-preview://' .. path
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_valid(buf) and vim.fn.bufname(buf) == preview_name then
+      return buf
+    end
+  end
+  return nil
+end
+
+vim.api.nvim_create_user_command('Preview', function()
+  if not is_markdown_buffer() then
+    vim.notify('Preview: not a markdown buffer', vim.log.levels.WARN)
+    return
+  end
+
+  local path = vim.fn.expand '%:p'
+  if path == '' then
+    vim.notify('Preview: save the buffer first, leaf needs a file on disk', vim.log.levels.WARN)
+    return
+  end
+
+  -- Toggle off: close the preview buffer's windows, then force the buffer
+  -- itself so the leaf job dies even if it was hidden somewhere else.
+  local preview_buf = find_leaf_preview(path)
+  if preview_buf ~= nil then
+    for _, win in ipairs(vim.fn.win_findbuf(preview_buf)) do
+      pcall(vim.api.nvim_win_close, win, true)
+    end
+    if vim.api.nvim_buf_is_valid(preview_buf) then
+      pcall(vim.api.nvim_buf_delete, preview_buf, { force = true })
+    end
+    return
+  end
+
+  local source_win = vim.api.nvim_get_current_win()
+
+  -- Split right of the file, then replace the new window's buffer with the
+  -- running leaf terminal.
+  vim.cmd 'rightbelow vsplit'
+  vim.cmd 'enew'
+  local term_buf = vim.api.nvim_get_current_buf()
+  local job = vim.fn.termopen('leaf --watch ' .. vim.fn.shellescape(path))
+  if job <= 0 then
+    vim.notify('Preview: could not start leaf', vim.log.levels.ERROR)
+    pcall(vim.api.nvim_buf_delete, term_buf, { force = true })
+    return
+  end
+
+  vim.api.nvim_buf_set_name(term_buf, 'leaf-preview://' .. path)
+  -- Closing the preview window (or wiping the buffer) makes leaf exit cleanly.
+  vim.api.nvim_set_option_value('bufhidden', 'wipe', { buf = term_buf })
+
+  -- Half of the editor width: enough room for rendered tables and mermaid
+  -- diagrams without crowding out the raw markdown.
+  vim.cmd('vertical resize ' .. math.floor(vim.o.columns * 0.5))
+
+  -- Keep the cursor with the markdown text the user is editing.
+  vim.api.nvim_set_current_win(source_win)
+end, { desc = 'Toggle a live markdown preview (leaf --watch) in a right-hand split' })
+
 -- Utility functions
 
 local b = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
