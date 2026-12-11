@@ -44,23 +44,6 @@
 
   };
 
-  # Packages from a newer pinned nixpkgs snapshot (inputs.nixpkgs-netbird).
-  # The main nixpkgs input is pinned from 2026-09-03 and carries:
-  # - netbird 0.78.1 (need >= 0.82)
-  # - ladybird 0-unstable-2026-06-05, blocked by CVE-2026-58592;
-  #   the newer snapshot ships 0-unstable-2026-11-01 (clean)
-  # Remove entries (and the input) once main nixpkgs ships new enough versions.
-  netbirdPackages = final: prev:
-    let
-      pkgs-newer = import inputs.nixpkgs-netbird {
-        inherit (prev.stdenv.hostPlatform) system;
-      };
-    in
-    {
-      netbird = pkgs-newer.netbird;
-      ladybird = pkgs-newer.ladybird;
-    };
-
   # Stable packages from nixpkgs-stable
   stablePackages = final: prev:
     let

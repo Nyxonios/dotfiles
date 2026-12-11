@@ -30,7 +30,6 @@
       # Overlays defined in overlays/default.nix
       outputs.overlays.localPackages
       outputs.overlays.modifiedPackages
-      outputs.overlays.netbirdPackages
       outputs.overlays.stablePackages
       outputs.overlays.zigOverlay
     ];

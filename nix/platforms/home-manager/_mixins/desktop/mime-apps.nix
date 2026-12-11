@@ -18,9 +18,8 @@ let
   # Default web browser: Ladybird (SerenityOS/LibWeb-based, pre-alpha).
   # org.ladybird.Ladybird.desktop advertises:
   #   text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https
-  # Firefox stays installed and is the fallback: if Ladybird is ever missing
-  # (e.g. the nixpkgs-netbird overlay pin gets removed ahead of upstream),
-  # desktop resolution falls back to it.
+  # Firefox stays installed and is the fallback: if Ladybird is ever
+  # missing, desktop resolution falls back to it.
   webBrowser = [ "org.ladybird.Ladybird.desktop" "firefox.desktop" ];
 in
 {
