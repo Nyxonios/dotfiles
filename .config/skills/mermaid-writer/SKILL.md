@@ -10,10 +10,10 @@ description: |
 
 ## Why
 
-Pi's console and md-preview render mermaid through lovely-mermaid, the same Unicode
-art renderer. A broken diagram, one the renderer had to trim, or one wider than the
-terminal degrades to raw source or a "diagram not drawn" hint. Validation is a
-pre-flight step, per document, not a later polish pass.
+Pi's console renders mermaid through lovely-mermaid, the same Unicode art
+renderer mermaid-validate runs. A broken diagram, one the renderer had to trim, or
+one wider than the terminal degrades to raw source or a not-drawn note. Validation
+is a pre-flight step, per document, not a later polish pass.
 
 ## Rules
 
@@ -55,7 +55,8 @@ printf '%s\n' '```mermaid' 'flowchart LR' '  A --> B' '```' | mermaid-validate -
   console; `FAIL` the source is broken; `SKIP` a kind the pi renderer does not draw.
 - Exit codes: `0` = no FAIL and, with `--strict`, no WARN; `1` = any FAIL, any WARN
   with `--strict`, or an unreadable file.
-- Tools: `~/.local/bin/mermaid-validate` and `~/.local/bin/md-preview`, symlinks to
-  the scripts in the applications repo worktrees
-  (`~/development/worktrees/work-applications-worktree`). The mermaid-validate
-  symlink points into the feature worktree until the branch is merged.
+- Tools: `mermaid-validate` (`~/.local/bin/mermaid-validate`, a symlink into the
+  applications repo worktree `~/development/worktrees/work-applications-worktree`;
+  repoint it at `main` once the branch is merged) checks diagrams. `leaf` previews
+  documents (installed via the nix profile; in Neovim run `:Preview` in a markdown
+  buffer to open a live split preview).
