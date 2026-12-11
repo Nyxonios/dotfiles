@@ -22,6 +22,9 @@
       pkgs.yq-go
       pkgs.fclones
 
+      # Terminal markdown viewer
+      pkgs.leaf-markdown-viewer
+
       # System monitoring
       pkgs.btop
 
