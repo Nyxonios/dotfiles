@@ -19,6 +19,10 @@
 
     nixos-hardware.url = "github:NixOS/nixos-hardware";
     nixos-hardware.inputs.nixpkgs.follows = "nixpkgs";
+
+    # Rex - the terminal multiplexer for all work
+    # https://www.superlogical.com/rex/docs/linux/installation
+    rex.url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
   };
 
   outputs = { self, nixpkgs, nixpkgs-stable, nix-darwin, nix-homebrew, home-manager, ... } @ inputs:

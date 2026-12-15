@@ -6,6 +6,7 @@
 {
   imports = [
     ./nix-gc.nix
+    ./rex.nix
     ./wt-dedup.nix
   ];
 
