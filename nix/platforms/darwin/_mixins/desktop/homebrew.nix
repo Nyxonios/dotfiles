@@ -14,6 +14,7 @@
           "mattermost"
           "raycast"
           "notion"
+          "spotify"
         ];
 
         onActivation = {
