@@ -6,7 +6,8 @@
 
 {
   # Work-specific system packages
-  # Note: User applications like obsidian, spotify are managed by Home Manager
+  # Note: User apps are split: obsidian etc. live in Home Manager,
+  # spotify is a Homebrew cask (self-updating client, read-only nix store)
   environment.systemPackages = [
     pkgs.typescript
     pkgs.prettierd

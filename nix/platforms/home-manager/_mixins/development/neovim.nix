@@ -4,7 +4,6 @@
 
 let
   inherit (config.lib.file) mkOutOfStoreSymlink;
-  pkl-grammar = pkgs.tree-sitter-grammars.tree-sitter-pkl;
 in
 {
   config = {
@@ -14,9 +13,11 @@ in
       pkgs.neovim
     ];
 
-    # Pre-install the pkl treesitter parser via nix
-    home.file.".local/share/nvim/site/parser/pkl.so".source = "${pkl-grammar}/parser";
-    home.file.".local/share/nvim/site/queries/pkl".source = "${pkl-grammar}/queries";
+    # NOTE: the pkl treesitter parser + queries are installed at RUNTIME by
+    # the apple/pkl-neovim plugin / nvim-treesitter into
+    # ~/.local/share/nvim/site/{parser,queries}. Managing those paths from
+    # nix as well makes two owners race and aborts activation
+    # ("Existing file ... would be clobbered") — don't re-add them here.
 
     # Set as default editor
     home.sessionVariables = {
